@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$JADE Airdrop - BSC</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: #0a0a0a;
+            min-height: 100vh;
+            color: #00ff00;
+            overflow-x: hidden;
+        }
+        
+        /* CRT扫描线效果 */
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+        
+        .crt-overlay::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+        }
+        
+        /* 像素风格背景 */
+        .pixel-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, rgba(0,255,0,0.03) 1px, transparent 1px),
+                linear-gradient(rgba(0,255,0,0.03) 1px, transparent 1px);
+            background-size: 8px 8px;
+            pointer-events: none;
+            z-index: 0;
+            animation: gridMove 20s linear infinite;
+        }
+        
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(8px, 8px); }
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 霓虹边框 */
+        .neon-box {
+            position: relative;
+            background: rgba(0, 0, 0, 0.8);
+            border: 4px solid;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .neon-box::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            z-index: -1;
+            filter: blur(10px);
+            opacity: 0.5;
+        }
+        
+        .neon-green { border-color: #00ff00; }
+        .neon-green::before { background: #00ff00; }
+        .neon-yellow { border-color: #ffff00; }
+        .neon-yellow::before { background: #ffff00; }
+        .neon-pink { border-color: #ff00ff; }
+        .neon-pink::before { background: #ff00ff; }
+        .neon-cyan { border-color: #00ffff; }
+        .neon-cyan::before { background: #00ffff; }
+        .neon-orange { border-color: #ff6600; }
+        .neon-orange::before { background: #ff6600; }
+        .neon-red { border-color: #ff0000; }
+        .neon-red::before { background: #ff0000; }
+        
+        /* 头部 */
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        .logo {
+            font-size: 56px;
+            color: #00ff00;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 40px #00ff00,
+                4px 4px 0 #004400;
+            animation: logoGlow 2s ease-in-out infinite alternate;
+            letter-spacing: 8px;
+        }
+        
+        @keyframes logoGlow {
+            0% { 
+                text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00, 0 0 40px #00ff00, 4px 4px 0 #004400;
+                transform: scale(1);
+            }
+            100% { 
+                text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00, 0 0 80px #00ff00, 0 0 100px #004400, 4px 4px 0 #004400;
+                transform: scale(1.02);
+            }
+        }
+        
+        .subtitle {
+            font-size: 12px;
+            color: #ffff00;
+            margin-top: 20px;
+            animation: subtitleBlink 1s infinite;
+            text-shadow: 0 0 10px #ffff00;
+        }
+        
+        @keyframes subtitleBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* 像素宝石 */
+        .pixel-gem {
+            width: 80px;
+            height: 80px;
+            margin: 30px auto;
+            position: relative;
+            animation: gemFloat 3s ease-in-out infinite;
+        }
+        
+        @keyframes gemFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+        
+        .pixel-gem-inner {
+            width: 100%;
+            height: 100%;
+            background: #00ff00;
+            clip-path: polygon(50% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+            position: relative;
+            box-shadow: 
+                0 0 20px #00ff00,
+                0 0 40px #00ff00,
+                inset 0 0 20px rgba(255,255,255,0.3);
+        }
+        
+        .pixel-gem-inner::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 20%;
+            width: 30%;
+            height: 20%;
+            background: rgba(255,255,255,0.5);
+            clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+        }
+        
+        /* 滚动文字 */
+        .marquee {
+            background: linear-gradient(90deg, #ff0000, #ff6600, #ffff00, #00ff00, #00ffff, #ff00ff, #ff0000);
+            background-size: 200% 100%;
+            animation: rainbowBg 3s linear infinite;
+            color: #000;
+            padding: 12px;
+            font-size: 10px;
+            overflow: hidden;
+            white-space: nowrap;
+            font-weight: bold;
+        }
+        
+        @keyframes rainbowBg {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        
+        .marquee-text {
+            display: inline-block;
+            animation: marquee 20s linear infinite;
+        }
+        
+        @keyframes marquee {
+            from { transform: translateX(100vw); }
+            to { transform: translateX(-100%); }
+        }
+        
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: rgba(0, 255, 255, 0.1);
+            border: 3px solid #00ffff;
+            padding: 20px 15px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(0,255,255,0.1), transparent);
+            animation: statShine 3s infinite;
+        }
+        
+        @keyframes statShine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 7px;
+            color: #888;
+        }
+        
+        /* 倒计时 */
+        .countdown-grid {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .countdown-item {
+            background: #000;
+            border: 3px solid #ff0000;
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 80px;
+            position: relative;
+        }
+        
+        .countdown-item::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #ff0000;
+            animation: countdownPulse 1s infinite;
+        }
+        
+        @keyframes countdownPulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 10px #ff0000; }
+            50% { opacity: 0.5; box-shadow: 0 0 5px #ff0000; }
+        }
+        
+        .countdown-num {
+            font-size: 28px;
+            color: #ff0000;
+            text-shadow: 0 0 15px #ff0000;
+        }
+        
+        .countdown-label {
+            font-size: 8px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* 钱包区域 */
+        .wallet-section {
+            text-align: center;
+        }
+        
+        .wallet-btn {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+            color: #00ff00;
+            border: 4px solid #00ff00;
+            padding: 18px 40px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .wallet-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,0,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .wallet-btn:hover::before {
+            left: 100%;
+        }
+        
+        .wallet-btn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px #00ff00, inset 0 0 20px rgba(0,0,0,0.3);
+            transform: scale(1.02);
+        }
+        
+        .wallet-btn.connected {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+        
+        .wallet-info {
+            margin-top: 15px;
+            font-size: 9px;
+        }
+        
+        .wallet-address {
+            color: #00ff00;
+            word-break: break-all;
+            background: rgba(0,255,0,0.1);
+            padding: 10px;
+            border: 1px solid #00ff00;
+            margin-top: 10px;
+        }
+        
+        .wallet-balance {
+            color: #ffff00;
+            margin-top: 10px;
+        }
+        
+        /* 合约配置 */
+        .contract-config {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed #444;
+        }
+        
+        .config-label {
+            font-size: 8px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        
+        .config-input {
+            font-family: 'Press Start 2P', cursive;
+            width: 100%;
+            background: #000;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            font-size: 8px;
+        }
+        
+        .config-input:focus {
+            outline: none;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        
+        /* 任务 */
+        .section-title {
+            font-size: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 0 0 10px currentColor;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #333;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .task-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 0;
+            background: rgba(0, 255, 0, 0.1);
+            transition: width 0.3s;
+        }
+        
+        .task-item:hover::before {
+            width: 100%;
+        }
+        
+        .task-item:hover {
+            border-color: #00ff00;
+        }
+        
+        .task-item.completed {
+            border-color: #00ff00;
+            background: rgba(0, 255, 0, 0.15);
+        }
+        
+        .task-item.completed::after {
+            content: 'DONE';
+            position: absolute;
+            right: 80px;
+            font-size: 8px;
+            color: #00ff00;
+            animation: donePulse 1s infinite;
+        }
+        
+        @keyframes donePulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #00ff00;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .task-item.completed .task-checkbox::after {
+            content: "X";
+            color: #00ff00;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        
+        .task-text {
+            font-size: 10px;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .task-link {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            color: #00ffff;
+            text-decoration: none;
+            border: 2px solid #00ffff;
+            padding: 8px 15px;
+            margin-left: 10px;
+            position: relative;
+            z-index: 1;
+            transition: all 0.2s;
+        }
+        
+        .task-link:hover {
+            background: #00ffff;
+            color: #000;
+            box-shadow: 0 0 15px #00ffff;
+        }
+        
+        /* 领取区域 */
+        .claim-section {
+            text-align: center;
+        }
+        
+        .reward-display {
+            font-size: 36px;
+            color: #ff00ff;
+            text-shadow: 0 0 20px #ff00ff, 0 0 40px #ff00ff;
+            margin: 20px 0;
+            animation: rewardPulse 2s infinite;
+        }
+        
+        @keyframes rewardPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .claim-btn {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #2a002a 0%, #000 100%);
+            color: #ff00ff;
+            border: 4px solid #ff00ff;
+            padding: 25px 60px;
+            font-size: 16px;
+            cursor: not-allowed;
+            opacity: 0.4;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .claim-btn.ready {
+            cursor: pointer;
+            opacity: 1;
+            animation: claimReady 1s infinite;
+        }
+        
+        @keyframes claimReady {
+            0%, 100% { box-shadow: 0 0 20px #ff00ff; }
+            50% { box-shadow: 0 0 40px #ff00ff, 0 0 60px #ff00ff; }
+        }
+        
+        .claim-btn.ready:hover {
+            background: #ff00ff;
+            color: #000;
+            transform: scale(1.05);
+        }
+        
+        .claim-btn.claiming {
+            animation: claiming 0.5s infinite;
+        }
+        
+        @keyframes claiming {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .claim-status {
+            font-size: 10px;
+            margin-top: 20px;
+            padding: 10px;
+        }
+        
+        .status-error { color: #ff4444; }
+        .status-success { color: #00ff00; }
+        .status-pending { color: #ffff00; }
+        
+        .tx-hash {
+            font-size: 8px;
+            color: #00ffff;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+        
+        .tx-hash a {
+            color: #00ffff;
+        }
+        
+        /* 代币经济学 */
+        .tokenomics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            align-items: center;
+        }
+        
+        .pie-chart {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+            border-radius: 50%;
+            background: conic-gradient(
+                #00ff00 0deg 144deg,
+                #ffff00 144deg 216deg,
+                #ff00ff 216deg 270deg,
+                #00ffff 270deg 324deg,
+                #ff6600 324deg 360deg
+            );
+            position: relative;
+            animation: chartRotate 30s linear infinite;
+            box-shadow: 0 0 30px rgba(0,255,0,0.3);
+        }
+        
+        @keyframes chartRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .pie-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: #0a0a0a;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .pie-total {
+            font-size: 8px;
+            color: #888;
+        }
+        
+        .pie-amount {
+            font-size: 12px;
+            color: #fff;
+            margin-top: 5px;
+        }
+        
+        .token-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 9px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .legend-percent {
+            color: #fff;
+            min-width: 35px;
+        }
+        
+        .legend-name {
+            color: #888;
+        }
+        
+        /* 路线图 */
+        .roadmap-list {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .roadmap-list::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #00ff00, #ffff00, #ff00ff, #00ffff);
+        }
+        
+        .roadmap-item {
+            position: relative;
+            padding: 20px;
+            margin: 15px 0;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #333;
+        }
+        
+        .roadmap-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            background: #333;
+            border: 3px solid #666;
+        }
+        
+        .roadmap-item.done::before {
+            background: #00ff00;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        
+        .roadmap-item.done {
+            border-color: #00ff00;
+        }
+        
+        .roadmap-phase {
+            font-size: 10px;
+            color: #8000ff;
+            margin-bottom: 8px;
+        }
+        
+        .roadmap-title {
+            font-size: 12px;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        
+        .roadmap-desc {
+            font-size: 8px;
+            color: #888;
+            line-height: 1.8;
+        }
+        
+        /* FAQ */
+        .faq-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #333;
+        }
+        
+        .faq-q {
+            font-size: 10px;
+            color: #ff0064;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .faq-q::before {
+            content: "[?] ";
+            color: #ff0064;
+        }
+        
+        .faq-a {
+            font-size: 9px;
+            color: #888;
+            line-height: 1.8;
+            padding-left: 20px;
+        }
+        
+        /* 社交 */
+        .social-grid {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .social-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            color: #00ff00;
+            text-decoration: none;
+            border: 2px solid #00ff00;
+            padding: 12px 20px;
+            transition: all 0.2s;
+        }
+        
+        .social-btn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 15px #00ff00;
+        }
+        
+        /* 底部 */
+        footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 8px;
+            color: #444;
+        }
+        
+        /* 像素猫咪 - 纯像素风格 */
+        .pixel-cat {
+            position: fixed;
+            z-index: 100;
+            image-rendering: pixelated;
+            pointer-events: none;
+        }
+        
+        .cat-sprite {
+            width: 48px;
+            height: 32px;
+            position: relative;
+        }
+        
+        /* 用box-shadow画像素猫 */
+        .cat-pixels {
+            width: 4px;
+            height: 4px;
+            background: transparent;
+            box-shadow:
+                /* 耳朵 */
+                8px 0 0 #ff9900, 12px 0 0 #ff9900,
+                28px 0 0 #ff9900, 32px 0 0 #ff9900,
+                8px 4px 0 #ff9900, 12px 4px 0 #ffcc66,
+                28px 4px 0 #ffcc66, 32px 4px 0 #ff9900,
+                /* 头部 */
+                8px 8px 0 #ff9900, 12px 8px 0 #ff9900, 16px 8px 0 #ff9900, 20px 8px 0 #ff9900, 24px 8px 0 #ff9900, 28px 8px 0 #ff9900, 32px 8px 0 #ff9900,
+                4px 12px 0 #ff9900, 8px 12px 0 #fff, 12px 12px 0 #000, 16px 12px 0 #ff9900, 20px 12px 0 #ff9900, 24px 12px 0 #ff9900, 28px 12px 0 #fff, 32px 12px 0 #000, 36px 12px 0 #ff9900,
+                4px 16px 0 #ff9900, 8px 16px 0 #ff9900, 12px 16px 0 #ff9900, 16px 16px 0 #ff9900, 20px 16px 0 #ffcccc, 24px 16px 0 #ff9900, 28px 16px 0 #ff9900, 32px 16px 0 #ff9900, 36px 16px 0 #ff9900,
+                /* 身体 */
+                0px 20px 0 #ff9900, 4px 20px 0 #ff9900, 8px 20px 0 #ff9900, 12px 20px 0 #ff9900, 16px 20px 0 #ff9900, 20px 20px 0 #ff9900, 24px 20px 0 #ff9900, 28px 20px 0 #ff9900, 32px 20px 0 #ff9900, 36px 20px 0 #ff9900, 40px 20px 0 #ff9900,
+                0px 24px 0 #ff9900, 4px 24px 0 #ffcc66, 8px 24px 0 #ffcc66, 12px 24px 0 #ff9900, 16px 24px 0 #ff9900, 20px 24px 0 #ff9900, 24px 24px 0 #ff9900, 28px 24px 0 #ffcc66, 32px 24px 0 #ffcc66, 36px 24px 0 #ff9900, 40px 24px 0 #ff9900, 44px 24px 0 #ff9900,
+                /* 腿和尾巴 */
+                0px 28px 0 #ff9900, 4px 28px 0 #ff9900, 36px 28px 0 #ff9900, 40px 28px 0 #ff9900, 44px 28px 0 #ff9900, 48px 28px 0 #ff9900;
+        }
+        
+        .pixel-cat.flip-x {
+            transform: scaleX(-1);
+        }
+        
+        .pixel-cat.flip-y {
+            transform: scaleY(-1);
+        }
+        
+        .pixel-cat.flip-x.flip-y {
+            transform: scaleX(-1) scaleY(-1);
+        }
+        
+        .pixel-cat.running .cat-pixels {
+            animation: catRun 0.15s steps(2) infinite;
+        }
+        
+        .pixel-cat.climbing .cat-pixels {
+            animation: catClimb 0.2s steps(2) infinite;
+        }
+        
+        @keyframes catRun {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        
+        @keyframes catClimb {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(-2px); }
+        }
+        
+        .cat-meow {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8px;
+            color: #ff69b4;
+            opacity: 0;
+            white-space: nowrap;
+            text-shadow: 0 0 5px #ff69b4;
+        }
+        
+        .pixel-cat.meowing .cat-meow {
+            opacity: 1;
+            animation: meowUp 0.8s ease-out;
+        }
+        
+        @keyframes meowUp {
+            0% { transform: translateX(-50%) translateY(0); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(-20px); opacity: 0; }
+        }
+        
+        /* 猫咪不同状态的表情 */
+        .pixel-cat.hunting .cat-pixels {
+            filter: brightness(1.2);
+        }
+        
+        .pixel-cat.idle .cat-pixels {
+            animation: catIdle 2s ease-in-out infinite;
+        }
+        
+        @keyframes catIdle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-1px); }
+        }
+        
+        /* 像素毛线球 */
+        .pixel-yarn {
+            position: fixed;
+            pointer-events: none;
+            z-index: 99;
+            image-rendering: pixelated;
+        }
+        
+        .yarn-pixels {
+            width: 4px;
+            height: 4px;
+            background: transparent;
+        }
+        
+        /* 烟花效果 */
+        .firework {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+        }
+        
+        .firework-particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            animation: fireworkExplode 1s ease-out forwards;
+        }
+        
+        @keyframes fireworkExplode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+        
+        /* 成功弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-box {
+            background: #000;
+            border: 6px solid #00ff00;
+            padding: 50px;
+            text-align: center;
+            animation: modalPop 0.3s ease;
+            max-width: 500px;
+            position: relative;
+        }
+        
+        @keyframes modalPop {
+            0% { transform: scale(0) rotate(-10deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+        
+        .modal-title {
+            font-size: 32px;
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+            margin-bottom: 20px;
+        }
+        
+        .modal-text {
+            font-size: 12px;
+            color: #ffff00;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+        
+        .modal-btn {
+            font-family: 'Press Start 2P', cursive;
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .modal-btn:hover {
+            box-shadow: 0 0 30px #00ff00;
+            transform: scale(1.05);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .logo { font-size: 32px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .tokenomics-grid { grid-template-columns: 1fr; }
+            .countdown-grid { flex-wrap: wrap; }
+            .countdown-item { min-width: 60px; padding: 10px 15px; }
+            .countdown-num { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-overlay"></div>
+    <div class="pixel-bg"></div>
+    
+    <!-- 像素猫咪 -->
+    <div class="pixel-cat" id="pixelCat">
+        <span class="cat-meow">MEOW!</span>
+        <div class="cat-sprite">
+            <div class="cat-pixels"></div>
+        </div>
+    </div>
+    
+    <!-- 滚动条 -->
+    <div class="marquee">
+        <span class="marquee-text">*** $JADE AIRDROP LIVE ON BSC *** CLAIM YOUR FREE TOKENS *** 100% DECENTRALIZED *** COMMUNITY DRIVEN *** NO PRESALE *** FAIR LAUNCH *** TO THE MOON *** WAGMI ***</span>
+    </div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">$JADE</div>
+            <div class="pixel-gem">
+                <div class="pixel-gem-inner"></div>
+            </div>
+            <p class="subtitle">>>> THE ULTIMATE BSC MEME TOKEN <<<</p>
+        </header>
+        
+        <!-- 倒计时 -->
+        <div class="neon-box neon-red">
+            <h2 class="section-title" style="color: #ff0000;">AIRDROP ENDS IN</h2>
+            <div class="countdown-grid">
+                <div class="countdown-item">
+                    <div class="countdown-num" id="days">00</div>
+                    <div class="countdown-label">DAYS</div>
+                </div>
+                <div class="countdown-item">
+                    <div class="countdown-num" id="hours">00</div>
+                    <div class="countdown-label">HOURS</div>
+                </div>
+                <div class="countdown-item">
+                    <div class="countdown-num" id="mins">00</div>
+                    <div class="countdown-label">MINS</div>
+                </div>
+                <div class="countdown-item">
+                    <div class="countdown-num" id="secs">00</div>
+                    <div class="countdown-label">SECS</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 统计 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="statClaimed">12,847</div>
+                <div class="stat-label">CLAIMED</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statRemaining">87,153</div>
+                <div class="stat-label">REMAINING</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statTotal">128.4M</div>
+                <div class="stat-label">$JADE DISTRIBUTED</div>
+            </div>
+        </div>
+        
+        <!-- 钱包连接 -->
+        <div class="neon-box neon-green wallet-section">
+            <h2 class="section-title" style="color: #00ff00;">CONNECT WALLET</h2>
+            <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">
+                CONNECT WALLET
+            </button>
+            <div class="wallet-info" id="walletInfo" style="display: none;">
+                <div class="wallet-address" id="walletAddress"></div>
+                <div class="wallet-balance" id="walletBalance"></div>
+            </div>
+            
+            <div class="contract-config">
+                <div class="config-label">AIRDROP CONTRACT ADDRESS (BSC)</div>
+                <input type="text" class="config-input" id="contractAddress" placeholder="0x..." value="">
+            </div>
+            
+            <!-- 调试信息 -->
+            <div id="walletDebug" style="margin-top:15px;padding:10px;background:rgba(255,255,255,0.05);border:1px dashed #333;"></div>
+        </div>
+        
+        <!-- 任务 -->
+        <div class="neon-box neon-yellow">
+            <h2 class="section-title" style="color: #ffff00;">COMPLETE TASKS</h2>
+            
+            <div class="task-item" id="task1" onclick="toggleTask(1)">
+                <div class="task-checkbox"></div>
+                <span class="task-text">Follow @JadeTokenBSC on Twitter</span>
+                <a href="https://twitter.com" target="_blank" class="task-link" onclick="event.stopPropagation()">GO</a>
+            </div>
+            
+            <div class="task-item" id="task2" onclick="toggleTask(2)">
+                <div class="task-checkbox"></div>
+                <span class="task-text">Join Official Telegram</span>
+                <a href="https://t.me" target="_blank" class="task-link" onclick="event.stopPropagation()">GO</a>
+            </div>
+            
+            <div class="task-item" id="task3" onclick="toggleTask(3)">
+                <div class="task-checkbox"></div>
+                <span class="task-text">Retweet Pinned Tweet</span>
+                <a href="https://twitter.com" target="_blank" class="task-link" onclick="event.stopPropagation()">GO</a>
+            </div>
+            
+            <div class="task-item" id="task4" onclick="toggleTask(4)">
+                <div class="task-checkbox"></div>
+                <span class="task-text">Join Discord Server</span>
+                <a href="https://discord.com" target="_blank" class="task-link" onclick="event.stopPropagation()">GO</a>
+            </div>
+        </div>
+        
+        <!-- 领取 -->
+        <div class="neon-box neon-pink claim-section">
+            <h2 class="section-title" style="color: #ff00ff;">CLAIM AIRDROP</h2>
+            <div class="reward-display">10,000 $JADE</div>
+            <button class="claim-btn" id="claimBtn" onclick="claimAirdrop()">
+                CLAIM NOW
+            </button>
+            <div class="claim-status" id="claimStatus">Connect wallet & complete all tasks</div>
+            <div class="tx-hash" id="txHash"></div>
+        </div>
+        
+        <!-- 代币经济学 -->
+        <div class="neon-box neon-orange">
+            <h2 class="section-title" style="color: #ff6600;">TOKENOMICS</h2>
+            <div class="tokenomics-grid">
+                <div class="pie-chart">
+                    <div class="pie-center">
+                        <span class="pie-total">TOTAL</span>
+                        <span class="pie-amount">1T $JADE</span>
+                    </div>
+                </div>
+                <div class="token-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00ff00;"></div>
+                        <span class="legend-percent">40%</span>
+                        <span class="legend-name">AIRDROP</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffff00;"></div>
+                        <span class="legend-percent">20%</span>
+                        <span class="legend-name">LIQUIDITY</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff00ff;"></div>
+                        <span class="legend-percent">15%</span>
+                        <span class="legend-name">TEAM (LOCKED 1Y)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00ffff;"></div>
+                        <span class="legend-percent">15%</span>
+                        <span class="legend-name">MARKETING</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6600;"></div>
+                        <span class="legend-percent">10%</span>
+                        <span class="legend-name">CEX RESERVE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 路线图 -->
+        <div class="neon-box neon-cyan">
+            <h2 class="section-title" style="color: #00ffff;">ROADMAP</h2>
+            <div class="roadmap-list">
+                <div class="roadmap-item done">
+                    <div class="roadmap-phase">PHASE 1</div>
+                    <div class="roadmap-title">LAUNCH</div>
+                    <div class="roadmap-desc">Contract deploy / Website / Socials / Community</div>
+                </div>
+                <div class="roadmap-item done">
+                    <div class="roadmap-phase">PHASE 2</div>
+                    <div class="roadmap-title">AIRDROP</div>
+                    <div class="roadmap-desc">100K wallet airdrop / Viral campaign / KOL partnerships</div>
+                </div>
+                <div class="roadmap-item">
+                    <div class="roadmap-phase">PHASE 3</div>
+                    <div class="roadmap-title">DEX</div>
+                    <div class="roadmap-desc">PancakeSwap / Liquidity lock / CMC & CG listing</div>
+                </div>
+                <div class="roadmap-item">
+                    <div class="roadmap-phase">PHASE 4</div>
+                    <div class="roadmap-title">MOON</div>
+                    <div class="roadmap-desc">CEX listings / NFT / Metaverse / 1M holders</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FAQ -->
+        <div class="neon-box neon-pink">
+            <h2 class="section-title" style="color: #ff0064;">FAQ</h2>
+            <div class="faq-item">
+                <div class="faq-q">What is $JADE?</div>
+                <div class="faq-a">$JADE is a community-driven meme token on BSC. Pure degen vibes, no utility needed.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">How to claim?</div>
+                <div class="faq-a">Connect OKX Wallet to BSC, complete tasks, click CLAIM. Transaction will be sent to claim your tokens.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">Is it free?</div>
+                <div class="faq-a">Yes! You only pay gas fees (very small on BSC, ~$0.05).</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">When listing?</div>
+                <div class="faq-a">PancakeSwap listing immediately after airdrop ends. WAGMI!</div>
+            </div>
+        </div>
+        
+        <!-- 社交 -->
+        <div class="social-grid">
+            <a href="https://twitter.com" target="_blank" class="social-btn">TWITTER</a>
+            <a href="https://t.me" target="_blank" class="social-btn">TELEGRAM</a>
+            <a href="https://discord.com" target="_blank" class="social-btn">DISCORD</a>
+            <a href="#" class="social-btn">WHITEPAPER</a>
+            <a href="#" class="social-btn">BSCSCAN</a>
+        </div>
+        
+        <footer>
+            <p>$JADE TOKEN | BSC NETWORK</p>
+            <p style="margin-top: 10px;">NOT FINANCIAL ADVICE | DYOR | WAGMI</p>
+        </footer>
+    </div>
+    
+    <!-- 成功弹窗 -->
+    <div class="modal" id="successModal">
+        <div class="modal-box">
+            <h2 class="modal-title">SUCCESS!</h2>
+            <p class="modal-text" id="modalText">Transaction submitted! Your $JADE tokens are on the way!</p>
+            <button class="modal-btn" onclick="closeModal()">LFG!</button>
+        </div>
+    </div>
+    
+    <script>
+        // ============ 配置 ============
+        const BSC_CHAIN_ID = '0x38';
+        const BSC_RPC = 'https://bsc-dataseed.binance.org/';
+        
+        // 标准空投合约ABI
+        const AIRDROP_ABI = [
+            {
+                "inputs": [],
+                "name": "claim",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "address", "name": "account"}],
+                "name": "hasClaimed",
+                "outputs": [{"type": "bool", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "address", "name": "account"}],
+                "name": "claimableAmount",
+                "outputs": [{"type": "uint256", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            }
+        ];
+        
+        // ============ 状态 ============
+        let provider = null;
+        let signer = null;
+        let walletAddress = '';
+        let walletConnected = false;
+        let tasks = {1: false, 2: false, 3: false, 4: false};
+        
+        // ============ 倒计时 ============
+        function updateCountdown() {
+            const endDate = new Date();
+            endDate.setDate(endDate.getDate() + 7);
+            endDate.setHours(23, 59, 59, 0);
+            
+            const now = new Date();
+            const diff = endDate - now;
+            
+            if (diff > 0) {
+                document.getElementById('days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+                document.getElementById('hours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+                document.getElementById('mins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+                document.getElementById('secs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+            }
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+        
+        // ============ 统计动画 ============
+        let claimed = 12847;
+        setInterval(() => {
+            if (Math.random() > 0.6) {
+                claimed += Math.floor(Math.random() * 3) + 1;
+                document.getElementById('statClaimed').textContent = claimed.toLocaleString();
+                document.getElementById('statRemaining').textContent = (100000 - claimed).toLocaleString();
+                document.getElementById('statTotal').textContent = (claimed * 10000 / 1000000).toFixed(1) + 'M';
+            }
+        }, 2000);
+        
+        // ============ 钱包连接 ============
+        
+        // 调试信息
+        function debugWallet() {
+            const info = [];
+            info.push('=== Wallet Debug Info ===');
+            info.push('window.okxwallet: ' + (typeof window.okxwallet));
+            info.push('window.okexchain: ' + (typeof window.okexchain));
+            info.push('window.ethereum: ' + (typeof window.ethereum));
+            
+            if (window.ethereum) {
+                info.push('ethereum.isOkxWallet: ' + window.ethereum.isOkxWallet);
+                info.push('ethereum.isOKExWallet: ' + window.ethereum.isOKExWallet);
+                info.push('ethereum.isMetaMask: ' + window.ethereum.isMetaMask);
+                info.push('ethereum.providers: ' + (window.ethereum.providers ? window.ethereum.providers.length + ' providers' : 'none'));
+                
+                if (window.ethereum.providers) {
+                    window.ethereum.providers.forEach((p, i) => {
+                        info.push(`  provider[${i}]: isOkx=${p.isOkxWallet}, isMM=${p.isMetaMask}`);
+                    });
+                }
+            }
+            
+            // 检查其他可能的注入
+            const possibleKeys = Object.keys(window).filter(k => 
+                k.toLowerCase().includes('okx') || 
+                k.toLowerCase().includes('okex') ||
+                k.toLowerCase().includes('wallet')
+            );
+            info.push('Wallet-related window keys: ' + possibleKeys.join(', '));
+            
+            console.log(info.join('\n'));
+            return info;
+        }
+        
+        // 页面加载后延迟检测（钱包可能需要时间注入）
+        let walletCheckCount = 0;
+        function checkWalletInjection() {
+            walletCheckCount++;
+            const debugInfo = debugWallet();
+            
+            // 更新页面上的调试信息
+            const debugEl = document.getElementById('walletDebug');
+            if (debugEl) {
+                debugEl.innerHTML = `<small style="color:#888;font-size:7px;">检测次数: ${walletCheckCount} | ${new Date().toLocaleTimeString()}<br>` + 
+                    debugInfo.slice(1, 6).join('<br>') + '</small>';
+            }
+            
+            // 如果5秒内没找到，继续检测
+            if (walletCheckCount < 10 && !getWalletProvider()) {
+                setTimeout(checkWalletInjection, 500);
+            }
+        }
+        
+        // 延迟执行检测
+        setTimeout(checkWalletInjection, 1000);
+        
+        function getWalletProvider() {
+            // 方式1: 直接检测 okxwallet
+            if (window.okxwallet && typeof window.okxwallet.request === 'function') {
+                console.log('Found window.okxwallet');
+                return window.okxwallet;
+            }
+            
+            // 方式2: 检测 okexchain
+            if (window.okexchain && typeof window.okexchain.request === 'function') {
+                console.log('Found window.okexchain');
+                return window.okexchain;
+            }
+            
+            // 方式3: 检测 ethereum
+            if (window.ethereum) {
+                // OKX钱包标识
+                if (window.ethereum.isOkxWallet || window.ethereum.isOKExWallet) {
+                    console.log('Found OKX in window.ethereum');
+                    return window.ethereum;
+                }
+                
+                // 多provider情况
+                if (window.ethereum.providers && Array.isArray(window.ethereum.providers)) {
+                    // 优先找OKX
+                    for (const p of window.ethereum.providers) {
+                        if (p.isOkxWallet || p.isOKExWallet) {
+                            console.log('Found OKX in ethereum.providers');
+                            return p;
+                        }
+                    }
+                    // 没有OKX就用第一个
+                    if (window.ethereum.providers.length > 0) {
+                        console.log('Using first provider');
+                        return window.ethereum.providers[0];
+                    }
+                }
+                
+                // 直接用ethereum
+                if (typeof window.ethereum.request === 'function') {
+                    console.log('Using window.ethereum directly');
+                    return window.ethereum;
+                }
+            }
+            
+            console.log('No wallet found');
+            return null;
+        }
+        
+        async function connectWallet() {
+            const btn = document.getElementById('walletBtn');
+            
+            // 先打印调试信息
+            debugWallet();
+            
+            // 检测钱包
+            let wallet = getWalletProvider();
+            
+            // 如果没找到，等待一下再试
+            if (!wallet) {
+                btn.textContent = 'DETECTING...';
+                await new Promise(r => setTimeout(r, 1000));
+                wallet = getWalletProvider();
+            }
+            
+            if (!wallet) {
+                const debugInfo = debugWallet().join('\n');
+                alert('No wallet detected!\n\nDebug info (also in console):\n' + debugInfo.slice(0, 500) + '\n\nPlease:\n1. Make sure OKX Wallet extension is installed and enabled\n2. Refresh the page\n3. Try clicking connect again');
+                return;
+            }
+            
+            try {
+                btn.textContent = 'CONNECTING...';
+                console.log('Starting connection with wallet:', wallet);
+                
+                // 添加超时包装函数
+                function withTimeout(promise, ms, action) {
+                    return Promise.race([
+                        promise,
+                        new Promise((_, reject) => 
+                            setTimeout(() => reject(new Error(`${action} timeout - please check OKX wallet popup`)), ms)
+                        )
+                    ]);
+                }
+                
+                // 先请求账户连接（这会触发钱包弹窗）
+                console.log('Requesting accounts...');
+                btn.textContent = 'CHECK WALLET...';
+                
+                let accounts;
+                try {
+                    accounts = await withTimeout(
+                        wallet.request({ method: 'eth_requestAccounts' }),
+                        30000,
+                        'Account request'
+                    );
+                } catch (e) {
+                    if (e.message.includes('timeout')) {
+                        alert('Connection timeout!\n\nPlease:\n1. Click OKX wallet icon in browser toolbar\n2. Unlock wallet if locked\n3. Approve the connection request\n4. Then try again');
+                        btn.textContent = 'CONNECT WALLET';
+                        return;
+                    }
+                    throw e;
+                }
+                
+                console.log('Accounts received:', accounts);
+                
+                if (!accounts || accounts.length === 0) {
+                    throw new Error('No accounts returned - please unlock your wallet');
+                }
+                
+                walletAddress = accounts[0];
+                console.log('Connected address:', walletAddress);
+                
+                // 尝试切换到BSC（可选，不阻塞）
+                btn.textContent = 'SWITCHING CHAIN...';
+                try {
+                    await withTimeout(
+                        wallet.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: BSC_CHAIN_ID }]
+                        }),
+                        10000,
+                        'Chain switch'
+                    );
+                    console.log('Switched to BSC');
+                } catch (e) {
+                    console.log('Chain switch error:', e);
+                    // 尝试添加BSC链
+                    if (e.code === 4902 || e.code === -32603 || e.message.includes('Unrecognized chain')) {
+                        try {
+                            await wallet.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: BSC_CHAIN_ID,
+                                    chainName: 'BNB Smart Chain',
+                                    nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+                                    rpcUrls: [BSC_RPC],
+                                    blockExplorerUrls: ['https://bscscan.com/']
+                                }]
+                            });
+                        } catch (addErr) {
+                            console.log('Add chain error (non-fatal):', addErr);
+                        }
+                    }
+                    // 链切换失败不阻止连接
+                }
+                
+                walletConnected = true;
+                
+                // 使用ethers
+                provider = new ethers.providers.Web3Provider(wallet);
+                signer = provider.getSigner();
+                
+                // 获取余额
+                btn.textContent = 'LOADING...';
+                let bnbBalance = '0';
+                try {
+                    const balance = await provider.getBalance(walletAddress);
+                    bnbBalance = ethers.utils.formatEther(balance);
+                } catch (e) {
+                    console.log('Balance fetch error (non-fatal):', e);
+                }
+                
+                // 更新UI
+                btn.textContent = 'CONNECTED';
+                btn.classList.add('connected');
+                
+                document.getElementById('walletInfo').style.display = 'block';
+                document.getElementById('walletAddress').textContent = walletAddress;
+                document.getElementById('walletBalance').textContent = `Balance: ${parseFloat(bnbBalance).toFixed(4)} BNB`;
+                
+                // 更新调试区域
+                document.getElementById('walletDebug').innerHTML = '<small style="color:#00ff00;">Connected successfully!</small>';
+                
+                updateClaimButton();
+                
+                // 监听账户变化
+                try {
+                    wallet.on && wallet.on('accountsChanged', (accs) => {
+                        if (accs.length === 0) {
+                            location.reload();
+                        } else {
+                            walletAddress = accs[0];
+                            document.getElementById('walletAddress').textContent = walletAddress;
+                        }
+                    });
+                } catch (e) {
+                    console.log('Event listener error (non-fatal):', e);
+                }
+                
+            } catch (err) {
+                console.error('Wallet connection error:', err);
+                btn.textContent = 'CONNECT WALLET';
+                
+                let errorMsg = err.message || 'Unknown error';
+                if (err.code === 4001) {
+                    errorMsg = 'Connection rejected by user';
+                } else if (err.code === -32002) {
+                    errorMsg = 'Request already pending - check OKX wallet';
+                }
+                
+                alert('Connection failed: ' + errorMsg + '\n\nTips:\n1. Click OKX icon and check for pending requests\n2. Make sure wallet is unlocked\n3. Try refreshing the page');
+            }
+        }
+        
+        // ============ 任务 ============
+        function toggleTask(id) {
+            tasks[id] = !tasks[id];
+            const el = document.getElementById('task' + id);
+            el.classList.toggle('completed', tasks[id]);
+            updateClaimButton();
+        }
+        
+        function updateClaimButton() {
+            const btn = document.getElementById('claimBtn');
+            const status = document.getElementById('claimStatus');
+            const allDone = Object.values(tasks).every(t => t);
+            const contractAddr = document.getElementById('contractAddress').value.trim();
+            
+            if (walletConnected && allDone && contractAddr) {
+                btn.classList.add('ready');
+                status.textContent = 'Ready to claim!';
+                status.className = 'claim-status status-success';
+            } else {
+                btn.classList.remove('ready');
+                if (!walletConnected) {
+                    status.textContent = 'Connect wallet first';
+                } else if (!allDone) {
+                    status.textContent = 'Complete all tasks';
+                } else if (!contractAddr) {
+                    status.textContent = 'Enter contract address';
+                }
+                status.className = 'claim-status status-error';
+            }
+        }
+        
+        // 监听合约地址输入
+        document.getElementById('contractAddress').addEventListener('input', updateClaimButton);
+        
+        // ============ 领取空投 ============
+        async function claimAirdrop() {
+            const btn = document.getElementById('claimBtn');
+            const status = document.getElementById('claimStatus');
+            const txHashEl = document.getElementById('txHash');
+            
+            if (!btn.classList.contains('ready')) return;
+            
+            const contractAddr = document.getElementById('contractAddress').value.trim();
+            
+            // 验证地址格式
+            if (!ethers.utils.isAddress(contractAddr)) {
+                status.textContent = 'Invalid contract address!';
+                status.className = 'claim-status status-error';
+                return;
+            }
+            
+            try {
+                btn.classList.add('claiming');
+                btn.classList.remove('ready');
+                btn.textContent = 'CLAIMING...';
+                status.textContent = 'Sending transaction...';
+                status.className = 'claim-status status-pending';
+                
+                // 创建合约实例
+                const contract = new ethers.Contract(contractAddr, AIRDROP_ABI, signer);
+                
+                // 检查是否已领取
+                try {
+                    const hasClaimed = await contract.hasClaimed(walletAddress);
+                    if (hasClaimed) {
+                        throw new Error('Already claimed!');
+                    }
+                } catch (e) {
+                    // 合约可能没有hasClaimed函数，继续尝试
+                    if (e.message === 'Already claimed!') throw e;
+                }
+                
+                // 发送交易
+                const tx = await contract.claim();
+                
+                status.textContent = 'Transaction sent! Waiting for confirmation...';
+                txHashEl.innerHTML = `TX: <a href="https://bscscan.com/tx/${tx.hash}" target="_blank">${tx.hash.slice(0,20)}...</a>`;
+                
+                // 等待确认
+                await tx.wait();
+                
+                // 成功
+                btn.classList.remove('claiming');
+                btn.textContent = 'CLAIMED!';
+                status.textContent = 'Success! Tokens received!';
+                status.className = 'claim-status status-success';
+                
+                // 烟花
+                createFireworks();
+                
+                // 弹窗
+                document.getElementById('modalText').innerHTML = `Transaction confirmed!<br><br>TX: ${tx.hash.slice(0,30)}...`;
+                document.getElementById('successModal').classList.add('show');
+                
+            } catch (err) {
+                console.error(err);
+                btn.classList.remove('claiming');
+                btn.textContent = 'CLAIM NOW';
+                
+                let errMsg = err.message;
+                if (err.code === 'ACTION_REJECTED') {
+                    errMsg = 'Transaction rejected by user';
+                } else if (err.message.includes('insufficient funds')) {
+                    errMsg = 'Insufficient BNB for gas';
+                }
+                
+                status.textContent = 'Error: ' + errMsg.slice(0, 50);
+                status.className = 'claim-status status-error';
+                
+                updateClaimButton();
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('successModal').classList.remove('show');
+        }
+        
+        // ============ 烟花效果 ============
+        function createFireworks() {
+            const colors = ['#00ff00', '#ffff00', '#ff00ff', '#00ffff', '#ff6600', '#ff0000'];
+            
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight * 0.5;
+                    
+                    const container = document.createElement('div');
+                    container.className = 'firework';
+                    container.style.left = x + 'px';
+                    container.style.top = y + 'px';
+                    
+                    for (let j = 0; j < 20; j++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'firework-particle';
+                        particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        
+                        const angle = (j / 20) * Math.PI * 2;
+                        const distance = 50 + Math.random() * 100;
+                        particle.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                        particle.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                        
+                        container.appendChild(particle);
+                    }
+                    
+                    document.body.appendChild(container);
+                    setTimeout(() => container.remove(), 1500);
+                }, i * 300);
+            }
+        }
+        
+        // ============ 像素猫咪和毛线球 ============
+        const cat = document.getElementById('pixelCat');
+        let catX = 100;
+        let catY = window.innerHeight - 50;
+        let targetX = catX;
+        let targetY = catY;
+        const yarnBalls = [];
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let lastYarnX = 0, lastYarnY = 0;
+        let lastYarnTime = Date.now();
+        let catState = 'idle'; // idle, running, climbing, hunting
+        
+        const yarnColors = [
+            '#00ff00', '#ffff00', '#ff00ff', '#00ffff', '#ff6600', '#ff69b4', '#ff0000', '#00ff88'
+        ];
+        
+        // 生成像素毛线球的box-shadow
+        function getYarnPixels(color) {
+            const lighter = lightenColor(color, 50);
+            const darker = darkenColor(color, 40);
+            return `
+                4px 0 0 ${color}, 8px 0 0 ${lighter},
+                0 4px 0 ${lighter}, 4px 4px 0 ${color}, 8px 4px 0 ${darker}, 12px 4px 0 ${color},
+                0 8px 0 ${color}, 4px 8px 0 ${darker}, 8px 8px 0 ${lighter}, 12px 8px 0 ${color},
+                4px 12px 0 ${darker}, 8px 12px 0 ${color}
+            `;
+        }
+        
+        function lightenColor(hex, percent) {
+            const num = parseInt(hex.slice(1), 16);
+            const r = Math.min(255, (num >> 16) + percent);
+            const g = Math.min(255, ((num >> 8) & 0x00FF) + percent);
+            const b = Math.min(255, (num & 0x0000FF) + percent);
+            return `rgb(${r},${g},${b})`;
+        }
+        
+        function darkenColor(hex, percent) {
+            const num = parseInt(hex.slice(1), 16);
+            const r = Math.max(0, (num >> 16) - percent);
+            const g = Math.max(0, ((num >> 8) & 0x00FF) - percent);
+            const b = Math.max(0, (num & 0x0000FF) - percent);
+            return `rgb(${r},${g},${b})`;
+        }
+        
+        // 追踪鼠标位置
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            // 移动一定距离生成毛线球
+            const dx = e.clientX - lastYarnX;
+            const dy = e.clientY - lastYarnY;
+            if (Math.sqrt(dx*dx + dy*dy) > 100) {
+                createYarn(e.clientX, e.clientY);
+                lastYarnX = e.clientX;
+                lastYarnY = e.clientY;
+                lastYarnTime = Date.now();
+            }
+        });
+        
+        // 点击生成
+        document.addEventListener('click', (e) => {
+            if (!['BUTTON', 'A', 'INPUT'].includes(e.target.tagName)) {
+                createYarn(e.clientX, e.clientY);
+                lastYarnTime = Date.now();
+            }
+        });
+        
+        function createYarn(x, y) {
+            const color = yarnColors[Math.floor(Math.random() * yarnColors.length)];
+            
+            const el = document.createElement('div');
+            el.className = 'pixel-yarn';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            
+            const pixels = document.createElement('div');
+            pixels.className = 'yarn-pixels';
+            pixels.style.boxShadow = getYarnPixels(color);
+            el.appendChild(pixels);
+            
+            document.body.appendChild(el);
+            
+            const ball = {
+                el,
+                x, y,
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 3 - 1,
+                life: 500
+            };
+            yarnBalls.push(ball);
+        }
+        
+        function updateYarnBalls() {
+            for (let i = yarnBalls.length - 1; i >= 0; i--) {
+                const b = yarnBalls[i];
+                b.vy += 0.12;
+                b.x += b.vx;
+                b.y += b.vy;
+                
+                // 地面反弹
+                if (b.y > window.innerHeight - 30) {
+                    b.y = window.innerHeight - 30;
+                    b.vy *= -0.6;
+                    b.vx *= 0.85;
+                }
+                
+                // 墙壁反弹
+                if (b.x < 10 || b.x > window.innerWidth - 20) {
+                    b.vx *= -0.8;
+                    b.x = Math.max(10, Math.min(window.innerWidth - 20, b.x));
+                }
+                
+                b.el.style.left = b.x + 'px';
+                b.el.style.top = b.y + 'px';
+                
+                b.life--;
+                b.el.style.opacity = Math.min(1, b.life / 100);
+                
+                if (b.life <= 0) {
+                    b.el.remove();
+                    yarnBalls.splice(i, 1);
+                }
+            }
+        }
+        
+        function updateCat() {
+            const now = Date.now();
+            const timeSinceYarn = now - lastYarnTime;
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+            
+            // 决定目标
+            if (yarnBalls.length > 0) {
+                // 追最近的毛线球
+                let nearest = yarnBalls[0];
+                let minDist = Infinity;
+                for (const b of yarnBalls) {
+                    const d = Math.hypot(b.x - catX, b.y - catY);
+                    if (d < minDist) {
+                        minDist = d;
+                        nearest = b;
+                    }
+                }
+                targetX = nearest.x - 24;
+                targetY = nearest.y - 16;
+                catState = 'hunting';
+            } else if (timeSinceYarn > 3000) {
+                // 超过3秒没有毛线球，去找鼠标
+                targetX = mouseX - 24;
+                targetY = mouseY - 16;
+                catState = 'hunting';
+            } else {
+                // 闲逛
+                catState = 'idle';
+            }
+            
+            // 计算移动
+            const dx = targetX - catX;
+            const dy = targetY - catY;
+            const dist = Math.hypot(dx, dy);
+            
+            // 速度
+            let speed = 3;
+            if (catState === 'hunting') speed = 5;
+            if (timeSinceYarn > 5000) speed = 6; // 长时间没球更急切
+            
+            // 判断是否在边缘（用于攀爬）
+            const nearLeftEdge = catX < 60;
+            const nearRightEdge = catX > W - 100;
+            const nearTop = catY < 100;
+            const nearBottom = catY > H - 80;
+            const isClimbing = (nearLeftEdge || nearRightEdge) && !nearBottom && catState === 'hunting';
+            
+            if (dist > 10) {
+                const moveX = (dx / dist) * speed;
+                const moveY = (dy / dist) * speed;
+                
+                catX += moveX;
+                catY += moveY;
+                
+                // 运动状态
+                if (isClimbing) {
+                    cat.classList.remove('running', 'idle');
+                    cat.classList.add('climbing');
+                } else if (Math.abs(dx) > Math.abs(dy)) {
+                    cat.classList.remove('climbing', 'idle');
+                    cat.classList.add('running');
+                } else {
+                    cat.classList.remove('running', 'idle');
+                    cat.classList.add('climbing');
+                }
+                
+                // 朝向
+                cat.classList.toggle('flip-x', dx < 0);
+                
+            } else {
+                cat.classList.remove('running', 'climbing', 'hunting');
+                cat.classList.add('idle');
+            }
+            
+            // 限制范围
+            catX = Math.max(10, Math.min(W - 60, catX));
+            catY = Math.max(50, Math.min(H - 50, catY));
+            
+            // 应用位置
+            cat.style.left = catX + 'px';
+            cat.style.top = catY + 'px';
+            
+            // 随机喵叫
+            if (Math.random() < 0.004) {
+                cat.classList.add('meowing');
+                setTimeout(() => cat.classList.remove('meowing'), 800);
+            }
+            
+            // 长时间找不到鼠标时更频繁喵叫
+            if (timeSinceYarn > 6000 && Math.random() < 0.01) {
+                cat.classList.add('meowing');
+                setTimeout(() => cat.classList.remove('meowing'), 800);
+            }
+        }
+        
+        function gameLoop() {
+            updateYarnBalls();
+            updateCat();
+            requestAnimationFrame(gameLoop);
+        }
+        gameLoop();
+        
+        // 初始化猫的位置
+        cat.style.left = catX + 'px';
+        cat.style.top = catY + 'px';
+    </script>
+</body>
+</html>
